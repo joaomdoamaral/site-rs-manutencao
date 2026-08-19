@@ -430,7 +430,7 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
 .stats {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
   margin-bottom: 60px;
-  border: 1px solid var(--white-12);
+  border: 3px solid var(--white-12);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -443,7 +443,7 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
 .case {
   position: relative;
   background: var(--white-06);
-  border: 1px solid var(--white-12);
+  border: 2px solid var(--white-12);
   border-radius: var(--radius);
   overflow: hidden;
   min-height: 300px;

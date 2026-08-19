@@ -203,9 +203,11 @@
       dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
       if (fromUser) restart();
     }
-    function start() { if (multi && !reduceMotion) timer = setInterval(() => go(idx + 1), interval); }
-    function stop() { clearInterval(timer); }
-    function restart() { stop(); start(); }
+    function stop() { clearInterval(timer); timer = null; }
+    // start() é idempotente: sempre limpa qualquer timer existente antes de criar um novo,
+    // evitando múltiplos setInterval rodando ao mesmo tempo (troca rápida após clicar/hover).
+    function start() { stop(); if (multi && !reduceMotion) timer = setInterval(() => go(idx + 1), interval); }
+    function restart() { start(); }
 
     if (multi) {
       // Pausa no hover (desktop)
