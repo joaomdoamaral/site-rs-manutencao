@@ -120,7 +120,7 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
 .btn--outline-dark { background: transparent; color: var(--petroleo); border-color: rgba(53, 74, 85, .4); }
 .btn--outline-dark:hover { background: var(--petroleo); color: var(--branco); border-color: var(--petroleo); transform: translateY(-2px); }
 
-.btn--wa { background: var(--wa); color: var(--branco); border-color: var(--wa); }
+.btn--wa { background: var(--wa); color: var(--branco); border-color: var(--wa); letter-spacing: 0.06em; padding: 15px 10px; }
 .btn--wa:hover { background: #2ee06f; border-color: #2ee06f; transform: translateY(-2px); }
 
 /* =========================================================
