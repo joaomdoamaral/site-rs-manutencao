@@ -13,9 +13,13 @@ index.html            # página única (seções por âncora)
 favicon.svg           # símbolo da marca
 assets/
   css/styles.css      # design system e estilos
-  js/main.js          # menu mobile, scroll reveal, nav ativa
+  js/main.js          # menu mobile, scroll reveal, nav, carrosséis
   logo/               # SVGs da marca (branco, petróleo, prata)
-  img/                # coloque aqui as fotos reais (ver abaixo)
+  img/                # imagens usadas nos cases
+  hero-carrossel/     # imagens do carrossel do HERO (solte 1 ou várias)
+  about-carrossel/    # imagens do carrossel do SOBRE (solte 1 ou várias)
+scripts/
+  gerar-manifests.mjs # atualiza os manifest.json dos carrosséis
 identidade/           # manual de marca original (referência)
 ```
 
@@ -29,29 +33,33 @@ npx serve .
 
 ## Personalização
 
-### Trocar as imagens (placeholders)
-Os blocos com o rótulo tracejado `IMAGEM — substituir` são placeholders. Para usar
-fotos reais:
+### Imagens dos carrosséis (Hero e Sobre)
+As imagens de cada carrossel ficam em pastas dedicadas. **Basta soltar 1 ou várias
+imagens** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`) na pasta:
 
-1. Coloque as fotos em `assets/img/` (ex.: `hero.jpg`, `sobre.jpg`, `case-1.jpg`).
-2. **Hero (foto do técnico):** no `index.html`, no elemento
-   `<img class="hero__photo" src="" ... hidden />`, defina o `src` e remova o
-   atributo `hidden`:
-   ```html
-   <img class="hero__photo" src="assets/img/hero.jpg" alt="Técnico em manutenção" />
-   ```
-   A foto entra à direita e o degradê escuro (`.hero__scrim`) já faz o blend com o
-   texto à esquerda — igual ao layout de referência.
-3. **Outros slots (sobre / cases):** adicione uma `<img>` cobrindo a área, ex.:
-   ```html
-   <div class="about__media" data-placeholder="...">
-     <img src="assets/img/sobre.jpg" alt="Equipe" style="width:100%;height:100%;object-fit:cover" />
-   </div>
-   ```
-4. Para remover o rótulo tracejado, apague o atributo `data-placeholder` do bloco.
+- Carrossel do **Hero** → `assets/hero-carrossel/`
+- Carrossel do **Sobre Nós** → `assets/about-carrossel/`
 
-Slots de imagem: **hero** (`.hero__photo`), **sobre** (`.about__media`), **cases**
-(`.case`, 3 blocos).
+Regras:
+- Com **1 imagem**, o carrossel mostra só ela (sem setas/dots).
+- Com **2+**, aparecem as setas ‹ ›, os dots e o autoplay; no celular passa com swipe.
+- A **ordem** é alfabética. Para controlar, prefixe com números: `01-foto.jpg`,
+  `02-foto.jpg`, `03-foto.jpg`.
+
+**Importante para o deploy:** em desenvolvimento (`npx serve`) o site lê a pasta
+automaticamente. Em hospedagem estática (Netlify/Vercel/GitHub Pages) não há listagem
+de pasta, então o site usa o arquivo `manifest.json` de cada pasta. Depois de
+adicionar/remover imagens, atualize os manifests antes de publicar:
+
+```bash
+node scripts/gerar-manifests.mjs
+```
+
+(ou edite manualmente o `manifest.json` da pasta — é só uma lista dos nomes dos arquivos.)
+
+### Imagens dos cases
+Ficam em `assets/img/` e são referenciadas diretamente no `index.html`
+(3 blocos `.case`). Para trocar, substitua o arquivo ou ajuste o `src`.
 
 ### Dados de contato
 Telefone, e-mail, Instagram e o número do WhatsApp estão no `index.html`. O WhatsApp

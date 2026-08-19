@@ -92,6 +92,159 @@
     revealEls.forEach((el) => el.classList.add('is-visible'));
   }
 
+  /* ---------- Carrosséis (hero e sobre) ---------- */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ARROW = {
+    prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+  };
+
+  // Carrega os nomes das imagens de uma pasta: listagem do diretório (dev) → manifest.json (produção)
+  const IMG_RE = /\.(jpe?g|png|webp|avif|gif)$/i;
+  const cleanNames = (arr) => {
+    const out = [];
+    arr.forEach((raw) => {
+      if (!raw) return;
+      let name = String(raw).replace(/\\/g, '/').split('/').pop();
+      try { name = decodeURIComponent(name); } catch (e) { /* mantém */ }
+      if (IMG_RE.test(name) && !out.includes(name)) out.push(name);
+    });
+    return out.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+  };
+
+  async function loadFolderImages(folder) {
+    // 1) Listagem do diretório (servidor de desenvolvimento — basta soltar as imagens na pasta)
+    try {
+      const r = await fetch(folder + '/', { cache: 'no-cache' });
+      if (r.ok) {
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const names = cleanNames(
+          Array.from(doc.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'))
+        );
+        if (names.length) return names;
+      }
+    } catch (e) { /* ignora */ }
+    // 2) manifest.json (hospedagem estática, sem listagem de diretório)
+    try {
+      const r = await fetch(folder + '/manifest.json', { cache: 'no-cache' });
+      if (r.ok) {
+        const arr = await r.json();
+        const names = cleanNames((Array.isArray(arr) ? arr : []).map((x) => (typeof x === 'string' ? x : x && x.file)));
+        if (names.length) return names;
+      }
+    } catch (e) { /* ignora */ }
+    return [];
+  }
+
+  async function buildSlidesFromFolder(root) {
+    const track = root.querySelector('.carousel__track');
+    const folder = root.dataset.folder;
+    if (!track || !folder) return;
+    const names = await loadFolderImages(folder);
+    if (!names.length) return;
+    track.innerHTML = '';
+    names.forEach((name, i) => {
+      const img = document.createElement('img');
+      img.className = 'carousel__slide' + (i === 0 ? ' is-active' : '');
+      img.src = folder + '/' + encodeURIComponent(name);
+      img.alt = (root.dataset.alt || '') + (names.length > 1 ? ' — imagem ' + (i + 1) : '');
+      img.loading = i === 0 ? 'eager' : 'lazy';
+      track.appendChild(img);
+    });
+  }
+
+  function setupCarousel(root) {
+    const slides = Array.from(root.querySelectorAll('.carousel__slide'));
+    if (!slides.length) return;
+    if (!slides.some((s) => s.classList.contains('is-active'))) slides[0].classList.add('is-active');
+
+    const dotsWrap = root.querySelector('.carousel__dots');
+    const interval = parseInt(root.dataset.interval, 10) || 5000;
+    const multi = slides.length > 1;
+    let idx = Math.max(0, slides.findIndex((s) => s.classList.contains('is-active')));
+    let timer = null;
+    let dots = [];
+
+    // Barra de controles: seta ‹ • • • seta › (só com mais de uma imagem)
+    if (dotsWrap && multi) {
+      const controls = document.createElement('div');
+      controls.className = 'carousel__controls';
+      dotsWrap.parentNode.insertBefore(controls, dotsWrap);
+
+      const mkArrow = (dir) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'carousel__arrow carousel__arrow--' + dir;
+        b.setAttribute('aria-label', dir === 'prev' ? 'Imagem anterior' : 'Próxima imagem');
+        b.innerHTML = ARROW[dir];
+        b.addEventListener('click', () => go(idx + (dir === 'prev' ? -1 : 1), true));
+        return b;
+      };
+
+      controls.appendChild(mkArrow('prev'));
+      controls.appendChild(dotsWrap); // move os dots para dentro dos controles
+      controls.appendChild(mkArrow('next'));
+
+      dots = slides.map((_, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'carousel__dot' + (i === idx ? ' is-active' : '');
+        b.setAttribute('aria-label', 'Ir para a imagem ' + (i + 1));
+        b.addEventListener('click', () => go(i, true));
+        dotsWrap.appendChild(b);
+        return b;
+      });
+    }
+
+    function go(n, fromUser) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+      dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+      if (fromUser) restart();
+    }
+    function start() { if (multi && !reduceMotion) timer = setInterval(() => go(idx + 1), interval); }
+    function stop() { clearInterval(timer); }
+    function restart() { stop(); start(); }
+
+    if (multi) {
+      // Pausa no hover (desktop)
+      root.addEventListener('mouseenter', stop);
+      root.addEventListener('mouseleave', start);
+
+      // Swipe no celular (arrastar para o lado)
+      let sx = 0, sy = 0, swiping = false;
+      root.addEventListener('touchstart', (e) => {
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = true; stop();
+      }, { passive: true });
+      root.addEventListener('touchend', (e) => {
+        if (!swiping) return; swiping = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1), true);
+        else start();
+      }, { passive: true });
+    }
+
+    // No hero, sobe os controles para ficarem acima da faixa de destaques
+    if (root.classList.contains('hero__carousel')) {
+      const strip = document.querySelector('.hero__strip');
+      if (strip) {
+        const setOffset = () => root.style.setProperty('--dots-bottom', (strip.offsetHeight + 3) + 'px');
+        if ('ResizeObserver' in window) new ResizeObserver(setOffset).observe(strip);
+        else { window.addEventListener('resize', setOffset); window.addEventListener('load', setOffset); }
+        setOffset();
+      }
+    }
+
+    start();
+  }
+
+  document.querySelectorAll('[data-carousel]').forEach(async (root) => {
+    await buildSlidesFromFolder(root);
+    setupCarousel(root);
+  });
+
   /* ---------- Ano no rodapé ---------- */
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
