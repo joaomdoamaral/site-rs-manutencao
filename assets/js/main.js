@@ -7,38 +7,77 @@
   const header = document.getElementById('siteHeader');
   const nav = document.getElementById('mainNav');
   const toggle = document.getElementById('navToggle');
+  const progress = document.getElementById('progress');
+  const waFloat = document.querySelector('.wa-float');
+  const heroCarousel = document.getElementById('heroCarousel');
+  const heroInner = document.getElementById('heroInner');
   const links = Array.from(document.querySelectorAll('.nav__link'));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Header: sombra/encolhimento ao rolar ---------- */
-  const onScroll = () => {
-    header.classList.toggle('scrolled', window.scrollY > 20);
+  /* ---------- Painéis de serviço (sticky): o próximo sobe por cima e o anterior recua ----------
+     Só transform/opacity. A foto de cada painel tem parallax próprio. */
+  const panels = Array.from(document.querySelectorAll('[data-panel]'));
+  const updatePanels = () => {
+    const vh = window.innerHeight;
+    panels.forEach((p, i) => {
+      const r = p.getBoundingClientRect();
+      const img = p.querySelector('.panel__img');
+      if (img && r.bottom > -100 && r.top < vh + 100) {
+        img.style.transform = 'translate3d(0,' + (((r.top + r.height / 2 - vh / 2) / vh) * -46).toFixed(1) + 'px,0)';
+      }
+      const next = panels[i + 1];
+      if (!next) return;
+      const stick = parseFloat(getComputedStyle(p).top) || 0;
+      const nr = next.getBoundingClientRect();
+      const span = r.height + 28;
+      const k = Math.min(1, Math.max(0, (stick + span - nr.top) / span));   // 0 = próximo ainda longe · 1 = cobriu
+      p.style.transform = 'scale(' + (1 - k * 0.06).toFixed(4) + ')';
+      const shade = p.querySelector('.panel__shade');
+      if (shade) shade.style.opacity = (k * 0.6).toFixed(3);
+    });
   };
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ---------- Scroll: header de vidro, barra de progresso, parallax do hero ----------
+     Um único handler com rAF. Só escreve transform/opacity (compositor). */
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+
+    header.classList.toggle('scrolled', y > 24);
+    if (waFloat) waFloat.classList.toggle('is-hidden', y < window.innerHeight * 0.6);   // o hero já tem CTA; o botão entra depois
+    if (progress) progress.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+
+    // Parallax leve: a imagem anda mais devagar que o texto, e o texto some conforme sai da tela
+    if (!reduceMotion && panels.length) updatePanels();
+
+    if (!reduceMotion && y < window.innerHeight * 1.2) {
+      if (heroCarousel) heroCarousel.style.transform = 'translate3d(0,' + (y * 0.22).toFixed(1) + 'px,0)';
+      if (heroInner) {
+        const k = Math.max(0, 1 - y / (window.innerHeight * 0.7));
+        heroInner.style.opacity = k.toFixed(3);
+        heroInner.style.transform = 'translate3d(0,' + (y * 0.1).toFixed(1) + 'px,0)';
+      }
+    }
+  };
+  const requestUpdate = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  update();
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', requestUpdate);
 
   /* ---------- Menu mobile ---------- */
-  const closeMenu = () => {
-    nav.classList.remove('open');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Abrir menu');
+  const setMenu = (open) => {
+    nav.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
   };
-  const openMenu = () => {
-    nav.classList.add('open');
-    toggle.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-label', 'Fechar menu');
-  };
-
-  toggle.addEventListener('click', () => {
-    nav.classList.contains('open') ? closeMenu() : openMenu();
-  });
-
-  // Fecha ao clicar num link (mobile)
-  links.forEach((l) => l.addEventListener('click', closeMenu));
-
-  // Fecha com ESC
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeMenu();
-  });
+  toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  links.forEach((l) => l.addEventListener('click', () => setMenu(false)));
+  nav.querySelectorAll('.nav__cta').forEach((l) => l.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  window.matchMedia('(min-width: 861px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
 
   /* ---------- Link ativo conforme seção visível ---------- */
   const sections = links
@@ -63,7 +102,16 @@
     sections.forEach((s) => navObserver.observe(s));
   }
 
-  /* ---------- Scroll reveal ---------- */
+  /* ---------- Scroll reveal (uma vez) ----------
+     Em cada grupo [data-stagger], os filhos entram com atrasos NÃO uniformes
+     (curtos e decrescentes), só nos primeiros itens: lê como onda, não como fila. */
+  const STAGGER = [0, 70, 130, 180, 220, 250];
+  document.querySelectorAll('[data-stagger]').forEach((group) => {
+    group.querySelectorAll(':scope > .reveal').forEach((el, i) => {
+      el.style.setProperty('--d', STAGGER[Math.min(i, STAGGER.length - 1)] + 'ms');
+    });
+  });
+
   const revealEls = Array.from(document.querySelectorAll('.reveal'));
   if ('IntersectionObserver' in window && revealEls.length) {
     const revealObserver = new IntersectionObserver(
@@ -93,11 +141,9 @@
   }
 
   /* ---------- Carrosséis (hero e sobre) ---------- */
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const ARROW = {
-    prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+    prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
   };
 
   // Carrega os nomes das imagens de uma pasta: listagem do diretório (dev) → manifest.json (produção)
@@ -232,7 +278,7 @@
     if (root.classList.contains('hero__carousel')) {
       const strip = document.querySelector('.hero__strip');
       if (strip) {
-        const setOffset = () => root.style.setProperty('--dots-bottom', (strip.offsetHeight + 3) + 'px');
+        const setOffset = () => root.style.setProperty('--dots-bottom', (strip.offsetHeight + 16) + 'px');
         if ('ResizeObserver' in window) new ResizeObserver(setOffset).observe(strip);
         else { window.addEventListener('resize', setOffset); window.addEventListener('load', setOffset); }
         setOffset();
