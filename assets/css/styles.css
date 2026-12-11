@@ -378,7 +378,13 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
 }
 .service:hover { transform: translateY(-4px); box-shadow: var(--shadow-soft); border-color: transparent; }
 .service:hover::before { width: 54px; }
-.service h3 { font-size: 1.2rem; margin: 22px 0 10px; color: var(--petroleo); }
+.service { display: flex; flex-direction: column; }
+.service__num { position: absolute; right: 28px; top: 24px; font-size: 2.2rem; font-weight: 700; line-height: 1; color: var(--linha-clara); letter-spacing: -.02em; }
+.service h3 { font-size: 1.3rem; margin: 22px 0 10px; color: var(--petroleo); }
+.service__lead { margin-bottom: 20px !important; }
+.service__list { list-style: none; margin: 0; padding: 18px 0 0; border-top: 1px solid var(--linha-clara); display: grid; gap: 10px; }
+.service__list li { position: relative; padding-left: 20px; font-size: .93rem; color: var(--navy); }
+.service__list li::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--petroleo); }
 .service p { margin: 0; color: var(--texto-suave); font-weight: 300; font-size: .95rem; }
 
 /* =========================================================
@@ -422,7 +428,7 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
 }
 .about__person strong { display: block; color: var(--navy); }
 .about__person span { color: var(--texto-tenue); font-size: .88rem; }
-.about__cta { margin-left: auto; flex: none; }
+.about__cta { flex: none; }
 
 .btn-cta-center { display: flex; justify-content: center; margin-top: 30px; }
 
@@ -539,7 +545,7 @@ h1, h2, h3 { line-height: 1.08; letter-spacing: -.02em; font-weight: 600; margin
   .hero__features { grid-template-columns: repeat(2, 1fr); gap: 10px 0; }
   .feature:nth-child(3) { border-left: 0; }
   .feature { padding-block: 12px; }
-  .services__grid { grid-template-columns: repeat(2, 1fr); }
+  .services__grid { grid-template-columns: 1fr; }
   .about__inner { grid-template-columns: 1fr; }
   .about__media { max-width: 440px; order: -1; }
   .stats { grid-template-columns: repeat(2, 1fr); }

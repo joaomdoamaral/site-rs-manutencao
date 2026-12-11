@@ -1,7 +1,7 @@
 # RS Soluções em Manutenção — Site
 
-Site institucional (landing page) da **RS Soluções em Manutenção** — manutenção
-preventiva e corretiva em climatização, refrigeração e equipamentos.
+Site institucional (landing page) da **RS Soluções em Manutenção** — ar-condicionado,
+elétrica e instalações técnicas (coifas, depuradores e lava-louças).
 
 Site estático em **HTML/CSS/JS puro**, sem build. Basta abrir `index.html` ou
 hospedar a pasta em qualquer serviço estático.
@@ -57,17 +57,14 @@ node scripts/gerar-manifests.mjs
 
 (ou edite manualmente o `manifest.json` da pasta — é só uma lista dos nomes dos arquivos.)
 
-### Imagens dos cases
+### Imagens da seção Atuação
 Ficam em `assets/img/` e são referenciadas diretamente no `index.html`
-(3 blocos `.case`). Para trocar, substitua o arquivo ou ajuste o `src`.
+(3 blocos `.case`: Residencial, Comercial, Predial). Para trocar, substitua o arquivo ou ajuste o `src`.
 
 ### Dados de contato
 Telefone, e-mail, Instagram e o número do WhatsApp estão no `index.html`. O WhatsApp
 usa o formato `https://wa.me/5547988861818?text=...`. Para trocar o número, substitua
 `5547988861818` (DDI 55 + DDD 47 + número, sem símbolos) em todos os links.
-
-### Números/estatísticas
-Ajuste os valores em `.stats` (seção Cases) no `index.html` conforme os dados reais.
 
 ### Cores e tipografia
 Definidas em `assets/css/styles.css` (`:root`), conforme o manual de marca:
