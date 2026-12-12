@@ -68,8 +68,12 @@
   if ('IntersectionObserver' in window && revealEls.length) {
     const revealObserver = new IntersectionObserver(
       (entries, obs) => {
+        let n = 0; // ordem dentro do lote: cards que entram juntos aparecem um de cada vez
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
+            if (entry.target.classList.contains('reveal--item')) {
+              entry.target.style.setProperty('--d', (n++ * 130) + 'ms');
+            }
             entry.target.classList.add('is-visible');
             obs.unobserve(entry.target);
           }
